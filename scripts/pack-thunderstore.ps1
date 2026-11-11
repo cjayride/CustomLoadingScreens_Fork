@@ -6,7 +6,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$GamePath = 'D:\SteamLibrary\steamapps\common\Valheim'
+$sandbox = Join-Path $ProjectRoot '_buildsandbox'
+$GamePath = if (Test-Path $sandbox) { $sandbox } else { 'D:\SteamLibrary\steamapps\common\Valheim' }
 $csproj = Join-Path $ProjectRoot 'CustomLoadingScreens\CustomLoadingScreens.csproj'
 
 dotnet msbuild $csproj -p:Configuration=$Configuration -p:SolutionDir="$ProjectRoot\" -p:GamePath=$GamePath -v:q
