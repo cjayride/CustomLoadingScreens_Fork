@@ -1,3 +1,6 @@
+# v0.9.22
+- **Modpack config paths win over bundled plugin images.** `PathToImagesFolder` / `PathToTipsFolder` under `config\` (or any non-default path) are used even when the Thunderstore/Gale folder still contains shipped `.png`/`.jpg` and `tips.txt`. Startup log lines show which folders were chosen.
+
 # v0.9.20
 - **Portal trips now pick a different image each time.** Rotation was random and allowed repeats; the third trip in a row could keep the previous sprite. Each portal now excludes the last file and always re-rolls (not only when DifferentSpawnScreen is on).
 - Removed portal/tip debug probes and per-frame log spam.

@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace CustomLoadingScreens
 {
-    [BepInPlugin("cjayride.CustomLoadingScreens", "Custom Loading Screens", "0.9.20")]
+    [BepInPlugin("cjayride.CustomLoadingScreens", "Custom Loading Screens", "0.9.22")]
     public partial class BepInExPlugin : BaseUnityPlugin
     {
         private static BepInExPlugin context;
@@ -77,6 +77,8 @@ namespace CustomLoadingScreens
 
             LoadCustomLoadingScreens();
             LoadTips();
+            Logger.LogInfo("Loading images from " + GetImagesDirectory());
+            Logger.LogInfo("Tips from " + GetTipsDirectory());
             Logger.LogInfo("Found " + loadingScreens.Count + " loading images and " + loadingTips.Length + " tips.");
             if (loadingScreens.Count > 0)
             {
@@ -147,33 +149,85 @@ namespace CustomLoadingScreens
             return false;
         }
 
-        private static string GetContentDirectory(string configuredRelativePath)
+        private const string DefaultContentRelativePath = @"plugins\cjayride-CustomLoadingScreens\CustomLoadingScreens";
+
+        private static string NormalizeRelativePath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return string.Empty;
+            return path.Trim().Replace('/', '\\').TrimEnd('\\');
+        }
+
+        private static bool IsConfigRelativePath(string configuredRelativePath)
+        {
+            string normalized = NormalizeRelativePath(configuredRelativePath);
+            return normalized.StartsWith("config\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsDefaultBundledContentPath(string configuredRelativePath)
+        {
+            return string.Equals(
+                NormalizeRelativePath(configuredRelativePath),
+                NormalizeRelativePath(DefaultContentRelativePath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ShouldPreferConfiguredDirectory(string configuredRelativePath, string configuredAbsolute)
+        {
+            if (DirectoryHasImages(configuredAbsolute))
+                return true;
+            if (!Directory.Exists(configuredAbsolute))
+                return false;
+            if (IsConfigRelativePath(configuredRelativePath))
+                return true;
+            return !IsDefaultBundledContentPath(configuredRelativePath);
+        }
+
+        private static string GetImagesDirectory()
         {
             string pluginDir = GetPluginDirectory();
             string besideDll = Path.Combine(pluginDir, "CustomLoadingScreens");
-            string configured = Path.Combine(GetBepInExRoot(), configuredRelativePath);
+            string configured = Path.Combine(GetBepInExRoot(), imagePath.Value);
+
+            if (ShouldPreferConfiguredDirectory(imagePath.Value, configured))
+                return configured;
 
             if (DirectoryHasImages(besideDll))
                 return besideDll;
             if (DirectoryHasImages(pluginDir))
                 return pluginDir;
-            if (DirectoryHasImages(configured))
+            if (Directory.Exists(configured))
                 return configured;
 
             Directory.CreateDirectory(besideDll);
             return besideDll;
         }
 
+        private static string GetTipsDirectory()
+        {
+            string pluginDir = GetPluginDirectory();
+            string besideDll = Path.Combine(pluginDir, "CustomLoadingScreens");
+            string configured = Path.Combine(GetBepInExRoot(), tipsPath.Value);
+            string configuredTips = Path.Combine(configured, "tips.txt");
+
+            if (File.Exists(configuredTips))
+                return configured;
+            if (ShouldPreferConfiguredDirectory(tipsPath.Value, configured))
+                return configured;
+
+            if (File.Exists(Path.Combine(besideDll, "tips.txt")))
+                return besideDll;
+            string besideTips = Path.Combine(pluginDir, "tips.txt");
+            if (File.Exists(besideTips))
+                return pluginDir;
+
+            return GetImagesDirectory();
+        }
+
         private void LoadTips()
         {
-            string dir = GetContentDirectory(tipsPath.Value);
+            string dir = GetTipsDirectory();
             string path = Path.Combine(dir, "tips.txt");
-            if (!File.Exists(path))
-            {
-                string beside = Path.Combine(GetPluginDirectory(), "tips.txt");
-                if (File.Exists(beside))
-                    path = beside;
-            }
 
             if (!File.Exists(path))
             {
@@ -209,7 +263,7 @@ namespace CustomLoadingScreens
         private static void LoadCustomLoadingScreens()
         {
             loadingScreens.Clear();
-            string path = GetContentDirectory(imagePath.Value);
+            string path = GetImagesDirectory();
 
             if (!Directory.Exists(path))
             {
